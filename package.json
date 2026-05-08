@@ -1,0 +1,37 @@
+{
+  "name": "voice-of-silence",
+  "version": "2.0.0",
+  "description": "Voice of Silence — Arabic Sign Language Smart Glove System (Monorepo)",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev:backend & npm run dev:web",
+    "dev:backend": "npm run start:dev --workspace=apps/backend",
+    "dev:web": "npm run dev --workspace=apps/web",
+    "build": "npm run build --workspaces --if-present",
+    "build:backend": "npm run build --workspace=apps/backend",
+    "build:web": "npm run build --workspace=apps/web",
+    "install:all": "npm install",
+    "lint": "npm run lint --workspaces --if-present",
+    "clean": "npm run clean --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "keywords": [
+    "arabic-sign-language",
+    "smart-glove",
+    "gesture-recognition",
+    "text-to-speech",
+    "nestjs",
+    "react",
+    "monorepo",
+    "typescript"
+  ],
+  "author": "",
+  "license": "MIT"
+}

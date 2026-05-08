@@ -1,0 +1,934 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "HealthController_getHealth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Server health check",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "description": "Creates a new user account and returns a JWT token for immediate authentication.",
+        "operationId": "AuthController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User registered successfully, JWT returned"
+          },
+          "400": {
+            "description": "Validation error (missing fields, invalid email, etc.)"
+          },
+          "409": {
+            "description": "Email already registered"
+          }
+        },
+        "summary": "Register a new user",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "description": "Authenticates the user and returns a JWT token. Token expires according to JWT_EXPIRE env variable (default: 7d).",
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Login successful, JWT returned"
+          },
+          "401": {
+            "description": "Invalid email or password"
+          }
+        },
+        "summary": "Login with email and password",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "description": "Returns the full user profile for the currently authenticated JWT bearer.",
+        "operationId": "AuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Current user profile"
+          },
+          "401": {
+            "description": "Invalid or expired JWT token"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get current authenticated user",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/users/profile": {
+      "get": {
+        "operationId": "UsersController_getProfile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get current user profile",
+        "tags": [
+          "Users"
+        ]
+      },
+      "put": {
+        "operationId": "UsersController_updateProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update user profile",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/users/find": {
+      "post": {
+        "operationId": "UsersController_findUser",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Find user by email",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/users": {
+      "get": {
+        "operationId": "UsersController_getAllUsers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List all users",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/glove/speak": {
+      "post": {
+        "description": "Takes Arabic text, corrects it using Groq AI, then synthesizes speech audio via ElevenLabs (with Google Translate fallback). Returns the corrected text and base64-encoded MP3 audio.",
+        "operationId": "GloveController_speak",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeakDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Text corrected and audio generated"
+          },
+          "401": {
+            "description": "Unauthorized — JWT token required"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Correct text and generate speech audio",
+        "tags": [
+          "Glove"
+        ]
+      }
+    },
+    "/glove/process": {
+      "post": {
+        "description": "Accepts raw flex sensor readings from the glove hardware and stores the gesture data. Optionally accepts a pre-predicted letter and confidence score from the frontend.",
+        "operationId": "GloveController_processGesture",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcessGestureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Gesture data saved"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Process glove sensor data",
+        "tags": [
+          "Glove"
+        ]
+      }
+    },
+    "/glove/correct": {
+      "post": {
+        "description": "Uses Groq AI (with LanguageTool fallback) to fix spelling and grammar in Arabic text. Accepts a single word or full sentence.",
+        "operationId": "GloveController_correct",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectWordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Corrected text returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Correct an Arabic word or sentence",
+        "tags": [
+          "Glove"
+        ]
+      }
+    },
+    "/glove/history": {
+      "get": {
+        "description": "Returns the most recent gesture records for the authenticated user.",
+        "operationId": "GloveController_getHistory",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Max records (default 20)",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of gesture records"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get gesture history",
+        "tags": [
+          "Glove"
+        ]
+      }
+    },
+    "/glove/stats": {
+      "get": {
+        "description": "Returns total and today gesture counts for the authenticated user.",
+        "operationId": "GloveController_getStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Gesture stats"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get gesture statistics",
+        "tags": [
+          "Glove"
+        ]
+      }
+    },
+    "/chat/send": {
+      "post": {
+        "operationId": "ChatController_send",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send a chat message",
+        "tags": [
+          "Chat"
+        ]
+      }
+    },
+    "/chat/messages": {
+      "get": {
+        "operationId": "ChatController_getMessages",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get messages with a user",
+        "tags": [
+          "Chat"
+        ]
+      }
+    },
+    "/chat/conversations": {
+      "get": {
+        "operationId": "ChatController_getConversations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List conversations",
+        "tags": [
+          "Chat"
+        ]
+      }
+    },
+    "/chat/read/{id}": {
+      "put": {
+        "operationId": "ChatController_markRead",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark message as read",
+        "tags": [
+          "Chat"
+        ]
+      }
+    },
+    "/videos": {
+      "get": {
+        "operationId": "VideosController_findAll",
+        "parameters": [
+          {
+            "name": "category",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List all public videos",
+        "tags": [
+          "Videos"
+        ]
+      }
+    },
+    "/videos/{id}": {
+      "get": {
+        "operationId": "VideosController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Get video by ID",
+        "tags": [
+          "Videos"
+        ]
+      },
+      "delete": {
+        "operationId": "VideosController_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a video",
+        "tags": [
+          "Videos"
+        ]
+      }
+    },
+    "/videos/upload": {
+      "post": {
+        "operationId": "VideosController_upload",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload a video",
+        "tags": [
+          "Videos"
+        ]
+      }
+    },
+    "/devices": {
+      "post": {
+        "operationId": "DevicesController_register",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register a new device",
+        "tags": [
+          "Devices"
+        ]
+      },
+      "get": {
+        "operationId": "DevicesController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List user devices",
+        "tags": [
+          "Devices"
+        ]
+      }
+    },
+    "/devices/{id}/status": {
+      "put": {
+        "operationId": "DevicesController_updateStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update device connection status",
+        "tags": [
+          "Devices"
+        ]
+      }
+    },
+    "/devices/{id}": {
+      "delete": {
+        "operationId": "DevicesController_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a device",
+        "tags": [
+          "Devices"
+        ]
+      }
+    },
+    "/sessions/start": {
+      "post": {
+        "operationId": "SessionsController_start",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start a new glove session",
+        "tags": [
+          "Sessions"
+        ]
+      }
+    },
+    "/sessions/{id}/end": {
+      "put": {
+        "operationId": "SessionsController_end",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "End a session",
+        "tags": [
+          "Sessions"
+        ]
+      }
+    },
+    "/sessions": {
+      "get": {
+        "operationId": "SessionsController_findAll",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get user sessions",
+        "tags": [
+          "Sessions"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Voice of Silence API",
+    "description": "Arabic Sign Language Smart Glove — REST API.\n\nThis API powers the Voice of Silence system, converting glove sensor data into Arabic text and speech. It provides authentication, real-time chat, gesture processing, AI text correction, and text-to-speech synthesis.",
+    "version": "2.0.0",
+    "contact": {
+      "name": "Voice of Silence Team",
+      "url": "",
+      "email": ""
+    }
+  },
+  "tags": [
+    {
+      "name": "Health",
+      "description": "System health and readiness checks"
+    },
+    {
+      "name": "Auth",
+      "description": "User authentication — register, login, JWT refresh"
+    },
+    {
+      "name": "Users",
+      "description": "User profile management"
+    },
+    {
+      "name": "Glove",
+      "description": "Gesture prediction, AI text correction, and TTS speech"
+    },
+    {
+      "name": "Chat",
+      "description": "Real-time messaging between users (REST + Socket.IO)"
+    },
+    {
+      "name": "Videos",
+      "description": "Educational sign language video library"
+    },
+    {
+      "name": "Devices",
+      "description": "IoT smart glove device registration and tracking"
+    },
+    {
+      "name": "Sessions",
+      "description": "Usage session analytics and tracking"
+    }
+  ],
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Development"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "description": "Enter your JWT token from /api/auth/login"
+      }
+    },
+    "schemas": {
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Ahmed Ali"
+          },
+          "email": {
+            "type": "string",
+            "example": "ahmed@example.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "password123",
+            "minLength": 6
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "password"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "ahmed@example.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "password123"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "UpdateProfileDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "SpeakDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "example": "مرحبا"
+          },
+          "action": {
+            "type": "string",
+            "example": "Text"
+          },
+          "saveToChat": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "ProcessGestureDto": {
+        "type": "object",
+        "properties": {
+          "sensorData": {
+            "type": "object"
+          },
+          "letter": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "number"
+          },
+          "isFrontendData": {
+            "type": "boolean"
+          },
+          "isTrainingData": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sensorData"
+        ]
+      },
+      "CorrectWordDto": {
+        "type": "object",
+        "properties": {
+          "word": {
+            "type": "string",
+            "example": "مرحبا"
+          },
+          "sentence": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "word"
+        ]
+      },
+      "SendMessageDto": {
+        "type": "object",
+        "properties": {
+          "receiverId": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "messageType": {
+            "type": "string",
+            "default": "text"
+          },
+          "isGloveInput": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "receiverId",
+          "message"
+        ]
+      }
+    }
+  }
+}

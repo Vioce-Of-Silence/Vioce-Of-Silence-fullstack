@@ -1,0 +1,36 @@
+{
+  "recommendations": [
+    // ── TypeScript & JavaScript ───────────────────────────────────────────────
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "ms-vscode.vscode-typescript-next",
+
+    // ── React / Frontend ──────────────────────────────────────────────────────
+    "bradlc.vscode-tailwindcss",
+    "stylelint.vscode-stylelint",
+    "formulahendry.auto-rename-tag",
+    "christian-kohler.path-intellisense",
+
+    // ── Node.js / Backend ─────────────────────────────────────────────────────
+    "mongodb.mongodb-vscode",
+    "rangav.vscode-thunder-client",
+
+    // ── Docker ────────────────────────────────────────────────────────────────
+    "ms-azuretools.vscode-docker",
+    "ms-vscode-remote.remote-containers",
+
+    // ── Git ───────────────────────────────────────────────────────────────────
+    "eamodio.gitlens",
+    "mhutchie.git-graph",
+
+    // ── Code quality ──────────────────────────────────────────────────────────
+    "usernamehw.errorlens",
+    "streetsidesoftware.code-spell-checker",
+    "aaron-bond.better-comments",
+
+    // ── Productivity ──────────────────────────────────────────────────────────
+    "editorconfig.editorconfig",
+    "PKief.material-icon-theme",
+    "zhuangtongfa.material-theme"
+  ]
+}
