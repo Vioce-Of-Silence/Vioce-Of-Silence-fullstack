@@ -1,73 +1,127 @@
-# Welcome to your Lovable project
+# @vos/web — Voice of Silence Frontend
 
-## Project info
+React single-page application for the Voice of Silence Arabic Sign Language translation system. Built with Vite, TypeScript, Tailwind CSS, and shadcn/ui.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## Pages
 
-## How can I edit this code?
+| Page | Route | Description |
+|---|---|---|
+| **Index** | `/` | Landing page with 3D glove model, particle effects, and scroll-driven animations |
+| **Auth** | `/auth` | Login and registration forms |
+| **Speak** | `/speak` | Core glove interface — connect hardware, calibrate, collect gestures, TTS playback |
+| **Chat** | `/chat` | Real-time messaging with text, voice, and glove-generated messages |
+| **Videos** | `/videos` | Educational sign language video library with upload support |
+| **Profile** | `/profile` | User dashboard with usage statistics (messages sent, gestures, practice time) |
 
-There are several ways of editing your application.
+## Quick Start
 
-**Use Lovable**
+```bash
+# From monorepo root
+npm install
+npm run dev:web
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# Or standalone
+cd apps/web
+npm install
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+The dev server starts at `http://localhost:8080` (configured in `vite.config.ts`).
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Available Scripts
 
-**Use GitHub Codespaces**
+| Script | Description |
+|---|---|
+| `npm run dev` | Start Vite dev server with HMR |
+| `npm run build` | Production build to `dist/` |
+| `npm run build:dev` | Development build (unminified) |
+| `npm run preview` | Preview production build locally |
+| `npm run lint` | Run ESLint |
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+## Environment Variables
 
-## What technologies are used for this project?
+Create a `.env` file (or rely on the monorepo root `.env`):
 
-This project is built with:
+```env
+VITE_API_URL=http://localhost:3000/api
+```
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+> Variables must be prefixed with `VITE_` to be exposed to the browser bundle.
 
-## How can I deploy this project?
+## Architecture
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+### State Management (Zustand)
 
-## Can I connect a custom domain to my Lovable project?
+| Store | File | Responsibility |
+|---|---|---|
+| `useAuthStore` | `stores/useAuthStore.ts` | JWT token, user profile, login/logout |
+| `useGloveStore` | `stores/useGloveStore.ts` | Serial port connection, sensor data, calibration, collecting state |
+| `useScrollStore` | `stores/useScrollStore.ts` | Scroll position for 3D scene animations |
+| `useTheme` | `stores/useTheme.ts` | Dark/light theme toggle |
 
-Yes, you can!
+### Key Libraries
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+| Library | Purpose |
+|---|---|
+| `@react-three/fiber` + `drei` | 3D glove model rendering and scene management |
+| `framer-motion` + `gsap` | Page transitions and scroll-driven animations |
+| `@tanstack/react-query` | Server state management and API data caching |
+| `react-hook-form` + `zod` | Form validation (auth, video upload, chat) |
+| `sonner` | Toast notifications |
+| `recharts` | Profile page usage charts |
+| `lucide-react` | Icon library |
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+### Glove Connection Flow
+
+The Speak page uses the **Web Serial API** to communicate with the Arduino hardware:
+
+```
+Browser ─── Web Serial API ──→ USB ──→ Arduino
+   │
+   ├─ Parse CSV sensor values (comma-separated integers)
+   ├─ Apply EMA smoothing & calibration (min/max normalization)
+   ├─ Discretize to binary finger states + ternary position states
+   ├─ Map to Arabic letter via LETTER_GROUPS matrix
+   ├─ Accumulate letters into a sentence buffer
+   └─ On timeout/manual trigger → POST /api/glove/speak
+       └─ Backend returns corrected text + TTS audio → playback
+```
+
+> **Browser Requirement:** Web Serial API is only available in Chromium-based browsers (Chrome, Edge, Opera). Firefox and Safari are not supported.
+
+### Component Organization
+
+```
+components/
+├── 3d/                     ← Three.js scene components
+│   ├── Scene3D.tsx         ← Main canvas wrapper
+│   ├── GloveModel.tsx      ← GLTF glove model loader
+│   ├── ParticleField.tsx   ← Background particle system
+│   ├── CameraController.tsx← Scroll-driven camera movement
+│   └── PostProcessing.tsx  ← Bloom, vignette effects
+├── glove/
+│   ├── SensorDisplay.tsx   ← Real-time sensor value visualization
+│   └── GloveGuide.tsx      ← Visual calibration guide
+├── ui/                     ← shadcn/ui + custom components
+│   ├── Navigation.tsx      ← App navigation bar
+│   ├── Footer.tsx          ← App footer
+│   ├── SceneOverlay.tsx    ← HUD overlay on 3D scene
+│   └── ...                 ← 40+ shadcn/ui primitives
+├── LoadingScreen.tsx       ← App loading splash screen
+├── ScrollContainer.tsx     ← Scroll-driven animation container
+├── VideoPlayerModal.tsx    ← Video playback modal
+└── VideoUploadModal.tsx    ← Admin video upload form
+```
+
+## Docker
+
+```bash
+# Build standalone
+docker build -t vos-frontend \
+  --build-arg VITE_API_URL=http://your-api-url:3000/api .
+
+# Or use the monorepo docker-compose
+docker compose up frontend
+```
+
+The Dockerfile uses a multi-stage build: compile with Vite in a Node.js builder, then serve the static `dist/` output via Nginx. The `nginx.conf` handles SPA routing (fallback to `index.html`).

@@ -1,98 +1,127 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# @vos/backend — Voice of Silence API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+NestJS backend powering the Voice of Silence Arabic Sign Language translation system.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Module Architecture
 
-## Description
-
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
-
-```bash
-$ npm install
+```
+src/
+├── ai/               ← AI sentence correction (Groq LLaMA 3, Gemini fallback)
+│   ├── groq.service.ts
+│   └── sentence.service.ts
+├── auth/             ← JWT authentication (Passport strategy)
+├── chat/             ← Real-time messaging (Socket.IO gateway)
+├── common/           ← Shared infrastructure
+│   ├── filters/      ← Global HTTP exception filter
+│   ├── guards/       ← JWT auth guard
+│   ├── interceptors/ ← Request logging interceptor
+│   └── pipes/        ← Custom validation pipes
+├── config/           ← Configuration module
+├── devices/          ← IoT device registration & heartbeat
+├── glove/            ← Core gesture processing & speak endpoint
+│   ├── dto/          ← Request validation DTOs
+│   └── schemas/      ← Mongoose schemas (GestureData)
+├── sessions/         ← Usage session tracking & analytics
+├── tts/              ← Text-to-Speech orchestrator
+│   ├── tts.service.ts        ← Ghaymah + Google TTS fallback
+│   └── elevenlabs.service.ts ← ElevenLabs integration
+├── users/            ← User profiles & statistics
+├── videos/           ← Educational video CRUD & streaming
+├── app.module.ts     ← Root module (wires everything together)
+├── main.ts           ← Bootstrap, Swagger, CORS, security
+└── health.controller.ts ← Health check endpoint
 ```
 
-## Compile and run the project
+## Quick Start
 
 ```bash
-# development
-$ npm run start
+# From monorepo root
+npm install
+npm run dev:backend
 
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+# Or standalone
+cd apps/backend
+npm install
+npm run start:dev
 ```
 
-## Run tests
+The server starts at `http://localhost:3000` with Swagger docs at `http://localhost:3000/api-docs`.
+
+## Available Scripts
+
+| Script | Description |
+|---|---|
+| `npm run start:dev` | Start in watch mode (hot reload) |
+| `npm run start:debug` | Start in debug mode with inspector |
+| `npm run start:prod` | Run production build (`dist/main.js`) |
+| `npm run build` | Compile TypeScript to `dist/` |
+| `npm run lint` | Run ESLint with auto-fix |
+| `npm run format` | Run Prettier on all source files |
+| `npm run test` | Run unit tests (Jest) |
+| `npm run test:e2e` | Run end-to-end tests |
+| `npm run test:cov` | Generate test coverage report |
+| `npm run openapi:export` | Export OpenAPI spec to JSON |
+
+## Environment Variables
+
+The backend reads variables from `.env` in its own directory or from the monorepo root `../../.env`. See the root [`.env.example`](../../.env.example) for all variables.
+
+**Required:**
+- `MONGODB_URI` — MongoDB connection string
+- `JWT_SECRET` — Secret for signing JWT tokens
+
+**Optional (AI & TTS):**
+- `GHAYMAH_API_URL`, `GHAYMAH_API_KEY`, `GHAYMAH_VOICE_ID` — Primary Arabic TTS
+- `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` — TTS fallback
+- `GEMINI_API_KEY` — Sentence correction fallback
+- `HUGGINGFACE_API_TOKEN`, `HUGGINGFACE_MODEL_ID` — Primary sentence correction
+
+## API Overview
+
+All routes are prefixed with `/api`. Authentication uses Bearer JWT tokens.
+
+| Tag | Base Path | Description |
+|---|---|---|
+| Auth | `/api/auth` | Register, login, profile |
+| Users | `/api/users` | Profile management, usage statistics |
+| Glove | `/api/glove` | Gesture processing, speak (TTS), history, stats |
+| Chat | `/api/chat` | Conversations, messages, send (text/voice/glove) |
+| Videos | `/api/videos` | CRUD, streaming, upload (admin) |
+| Devices | `/api/devices` | IoT device register, heartbeat, list |
+| Sessions | `/api/sessions` | Usage session tracking |
+| Health | `/api/health` | Server health check |
+
+For complete request/response schemas, visit the Swagger UI or see [`docs/api/openapi.json`](../../docs/api/openapi.json).
+
+## Key Design Decisions
+
+- **Global prefix** `api` — all routes are under `/api/*`
+- **Global validation pipe** — whitelist mode strips unknown properties, auto-transforms types
+- **Global exception filter** — consistent JSON error responses with timestamps
+- **Request logging** — every request is logged with method, path, status, and duration
+- **Rate limiting** — 100 requests per 15 minutes per IP (`@nestjs/throttler`)
+- **Security** — Helmet headers, CORS whitelist, compression
+- **WebSocket adapter** — Socket.IO for real-time chat via `@nestjs/platform-socket.io`
+
+## Database Schemas
+
+| Collection | Module | Description |
+|---|---|---|
+| `users` | UsersModule | User identity, hashed password, role, activity timestamps |
+| `gesturedata` | GloveModule | Sensor readings, predicted letters, confidence scores |
+| `chats` | ChatModule | Messages (text, voice, glove), read status |
+| `videos` | VideosModule | Educational content metadata, view counts |
+| `devices` | DevicesModule | Registered IoT devices, firmware version, last seen |
+| `sessions` | SessionsModule | Usage sessions with start/end timestamps |
+
+## Docker
 
 ```bash
-# unit tests
-$ npm run test
+# Build standalone
+docker build -t vos-backend .
 
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+# Or use the monorepo docker-compose
+docker compose up backend
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+The Dockerfile uses a multi-stage build: compile TypeScript in a `node:20-alpine` builder, then copy the `dist/` output to a lean production image.

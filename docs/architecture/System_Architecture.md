@@ -1,6 +1,6 @@
 # System Architecture Diagram
 
-This diagram represents the high-level architecture of the **Voice to Silence** ecosystem, showcasing the interaction between the physical hardware, digital client applications, the core backend, and external cloud services.
+This diagram represents the high-level architecture of the **Voice of Silence** ecosystem, showcasing the interaction between the physical hardware, digital client applications, the core backend, and external cloud services.
 
 ```mermaid
 %%{init: {
@@ -22,8 +22,8 @@ graph TB
     %% Layer 1: Hardware
     subgraph Layer1 ["🧤 LAYER 1: HARDWARE EDGE"]
         direction LR
-        Sensors["📡 Flex Sensors & IMU"]
-        MCU["💻 ESP32 / Arduino MCU"]
+        Sensors["📡 Flex Sensors (7x)"]
+        MCU["💻 Arduino MCU (2 boards)"]
         Sensors -->|Analog Signal| MCU
     end
 
@@ -31,9 +31,9 @@ graph TB
     subgraph Layer2 ["📱 LAYER 2: DIGITAL CLIENTS"]
         direction TB
         WebApp["🌐 WEB INTERFACE"]
-        subgraph WebStack ["React + TypeScript"]
+        subgraph WebStack ["React + Vite + TypeScript"]
             WSerial["🔗 Web Serial API"]
-            WLogic["🧠 Local Prediction (JS)"]
+            WLogic["🧠 Local Prediction (glove-logic.ts)"]
         end
         
         FlutterApp["📱 MOBILE INTERFACE"]
@@ -46,11 +46,11 @@ graph TB
     %% Layer 3: Backend Core
     subgraph Layer3 ["🔌 LAYER 3: BACKEND CORE"]
         direction TB
-        subgraph Express ["Node.js / Express Server"]
-            Auth["� JWT / Auth"]
-            GP["🧤 Glove Processor"]
-            SS["🗂️ Sentence Service"]
-            TTS_S["� TTS Orchestrator"]
+        subgraph NestJS ["NestJS + TypeScript"]
+            Auth["🔐 AuthModule (JWT/Passport)"]
+            GP["🧤 GloveModule"]
+            SS["🗂️ AiModule (SentenceService)"]
+            TTS_S["🎙️ TtsModule (Orchestrator)"]
         end
     end
 
@@ -58,11 +58,12 @@ graph TB
     subgraph Layer4 ["🧠 LAYER 4: INTELLIGENCE & DATA"]
         direction LR
         subgraph CloudAI ["External AI Services"]
-            Cohere/Arat-5["� Cohere/Arat-5 (Primary AI)"]
+            Groq["⚡ Groq / LLaMA 3 (Primary AI)"]
             Gemini["♊ Gemini (Fallback AI)"]
-            Ghaymah["🎙️ Ghaymah (Vocal TTS)"]
+            Ghaymah["🎙️ Ghaymah (Primary TTS)"]
+            ElevenLabs["🔊 ElevenLabs (Fallback TTS)"]
         end
-        DB[(🗄️ MongoDB Cloud)]
+        DB[(🗄️ MongoDB)]
     end
 
     %% Connections
@@ -77,10 +78,11 @@ graph TB
 
     Auth --> GP
     GP --> SS
-    SS <--> Cohere
+    SS <--> Groq
     SS <--> Gemini
     SS --> TTS_S
     TTS_S <--> Ghaymah
+    TTS_S <--> ElevenLabs
     
     GP -.->|Save History| DB
     Auth -.->|User Profiles| DB
@@ -98,44 +100,45 @@ graph TB
     class Sensors,MCU hardware;
     class WebApp,FlutterApp,WSerial,BLE,WLogic,MLogic client;
     class Auth,GP,SS,TTS_S server;
-    class Cohere,Gemini,Ghaymah,DB ai;
+    class Groq,Gemini,Ghaymah,ElevenLabs,DB ai;
 ```
 
 ### Architectural Breakdown
 
 | Layer | Component | Description |
 | :--- | :--- | :--- |
-| **Hardware** | Sensors & MCU | Captures finger flex and orientation. Pre-processes raw data before sending it to clients. |
-| **Clients** | Web & Mobile | Handles user interface, device connection, and real-time visualization of gestures. |
-| **Backend** | API & Services | Provides a centralized logic layer for authentication, data persistence, and service orchestration. |
-| **Cloud** | AI & Database | **Storage:** MongoDB for persistent records. **AI:** External models for grammar correction and speech synthesis. |
+| **Hardware** | Sensors & MCU | 7 flex sensors across 2 Arduino boards capture finger flex and hand position. EMA-smoothed data is transmitted via USB Serial. |
+| **Clients** | Web & Mobile | Handles UI, hardware connection, real-time visualization, and client-side letter prediction (~1-3ms latency). |
+| **Backend** | NestJS API | Centralized logic for authentication, AI sentence correction, TTS synthesis, chat, and data persistence. |
+| **Cloud** | AI & Database | **AI:** Groq (primary) and Gemini (fallback) for grammar correction. **TTS:** Ghaymah and ElevenLabs for speech synthesis. **Storage:** MongoDB for persistent records. |
 
 ### Detailed Architectural Description
 
-The **Voice to Silence** system is structured into four distinct layers, ensuring a robust, low-latency, and multi-platform experience.
+The **Voice of Silence** system is structured into four distinct layers, ensuring a robust, low-latency, and multi-platform experience.
 
 #### 1. Hardware Edge (The Input)
-At the foundation of the system is the **Glove Hardware**. 
-- **Sensors**: A array of 7 high-precision flex sensors and an Inertial Measurement Unit (IMU) capture the movement and orientation of the hand.
-- **Microcontroller (MCU)**: An ESP32 or Arduino-based board reads analog signals from the sensors, discretizes the data into binary or multi-state values, and packages them into lightweight telemetry packets.
+At the foundation of the system is the **Glove Hardware**.
+- **Sensors**: An array of 7 high-precision flex sensors capture finger movement and hand orientation across two Arduino boards.
+- **Signal Processing**: Each board applies Exponential Moving Average (EMA) smoothing (`α = 0.15`) to eliminate electrical jitter while maintaining sub-30ms responsiveness.
+- **Output**: Comma-separated ADC values transmitted at 9600 baud via USB Serial.
 
 #### 2. Digital Clients (The Interface)
 The system supports both a desktop-based Web portal and a mobile-first Flutter application.
-- **Web App (React/TS)**: Utilizes the **Web Serial API** to connect directly to the hardware via USB. It features a "Local Prediction" tier that matches gestures against a cached matrix for instant visual feedback.
-- **Mobile App (Flutter)**: Connects to the glove via **Bluetooth Low Energy (BLE)**, providing portability. It replicates the local prediction logic to ensure a consistent experience across devices.
+- **Web App (React/Vite/TS)**: Utilizes the **Web Serial API** to connect directly to hardware via USB. Local prediction in `glove-logic.ts` matches gestures against a letter matrix for instant visual feedback.
+- **Mobile App (Flutter)**: Connects to the glove via **Bluetooth Low Energy (BLE)** or USB Serial, providing portability. Replicates the local prediction logic for a consistent experience across platforms.
 
 #### 3. Backend Core (The Brain)
-The **Node.js/Express** backend acts as the central orchestrator.
-- **Glove Processor**: Receives raw character streams and manages the accumulation of letters into logical sentences.
-- **Sentence Service**: Implements the **Multi-Tier Correction Logic**. It communicates with cloud AI models to transform disjointed letters into grammatically perfect Arabic.
-- **TTS Orchestrator**: Manages the synthesis of the final corrected text into a voice buffer.
+The **NestJS** backend acts as the central orchestrator with modular architecture.
+- **GloveModule**: Receives text from accumulated gestures and orchestrates the correction → TTS pipeline.
+- **AiModule** (`SentenceService` + `GroqService`): Implements multi-tier correction logic using Groq (LLaMA 3) as primary and Gemini as fallback.
+- **TtsModule** (`TtsService` + `ElevenLabsService`): Manages speech synthesis with Ghaymah as primary, ElevenLabs as secondary, and Google Translate TTS as the ultimate fallback.
 
 #### 4. Intelligence & Data (The Cloud)
-External cloud services provide the "intelligence" that makes the system truly fluid.
-- **Semantic AI**: Uses **Cohere (Primary)** and **Gemini (Fallback)** to handle complex Arabic grammar and context correction.
-- **Vocal AI**: **Ghaymah** provides high-quality Arabic Text-to-Speech synthesis, with a fallback to Google TTS services.
-- **Data Persistence**: **MongoDB Cloud** stores user profiles, training gesture data, and communication history, enabling long-term usage analytics and AI model refinement.
+External cloud services provide the intelligence that makes the system truly fluid.
+- **Sentence Correction**: **Groq** (Primary — fast LLaMA 3 inference) and **Gemini** (Fallback) handle complex Arabic grammar correction.
+- **Speech Synthesis**: **Ghaymah** provides high-quality Arabic TTS, with **ElevenLabs** and **Google Translate TTS** as cascading fallbacks.
+- **Data Persistence**: **MongoDB** stores user profiles, gesture history, chat messages, and usage analytics.
 
 ---
 > [!NOTE]
-> This "Distributed" approach (Processing on both Edge and Cloud) allows the system to remain functional and fast even when network conditions fluctuate.
+> This "distributed" approach (processing on both Edge and Cloud) allows the system to remain functional and responsive even when network conditions fluctuate. The local Trie fallback ensures the user is never left without communication.
